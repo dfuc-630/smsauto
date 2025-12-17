@@ -1,0 +1,5 @@
+.table_applicant td {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis; /* (optional) hiển thị ... khi nội dung quá dài */
+}

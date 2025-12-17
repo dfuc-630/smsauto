@@ -1,0 +1,4 @@
+from rest_framework.authentication import SessionAuthentication, TokenAuthentication, BaseAuthentication
+from .authentication import session_authentication_enforce_csrf
+
+SessionAuthentication.enforce_csrf = session_authentication_enforce_csrf

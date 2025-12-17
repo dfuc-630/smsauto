@@ -1,0 +1,24 @@
+version: '3'
+
+services:
+  app:
+    # build: .
+    image: registry.hub.avtvn.com/smsauto/django-be:20250919
+    command: sh -c "cd /code && sh worker.sh &&  gunicorn -c ./gunicorn.conf avtapp.wsgi -w 8 -b 0.0.0.0:${WEBAPI_HOST_PORT} --timeout 30"
+    volumes:
+      - ./webapp:/code
+      - ./.env:/code/.env
+    tty: true
+    ports:
+      - ${WEBAPI_HOST_PORT}:${WEBAPI_HOST_PORT}
+    restart: always
+    extra_hosts:
+      - host.docker.internal:host-gateway
+    # dns:
+    #   - 8.8.8.8
+  redis:
+    image: redis:6.2-alpine
+    restart: always
+    command: redis-server --save '' --loglevel warning --requirepass ${REDIS_PASS}
+    volumes:
+      - ./cache:/data

@@ -1,0 +1,20 @@
+# check code after clone
+pwd
+ls -lia .
+
+TARGET={target}
+APPDIR=avtapp
+DOMAIN={domain}
+STAGE={stage}
+
+ssh $TARGET "sudo bash -c 'mkdir /data/$DOMAIN -p; '"
+
+diff ./$APPDIR/.env ./deploy/test/.env
+diff ./deploy/test/.env ./deploy/staging/.env.test
+diff /deploy/staging/.env ./deploy/live/.env.staging
+
+rsync -r ./$APPDIR/ avt_dev:/data/$DOMAIN/webapp
+rsync -r ./deploy/$STAGE avt_dev:/data/$DOMAIN/
+rsync -r ./deploy/.env avt_dev:/data/$DOMAIN/.env
+
+ssh $TARGET "sudo bash -c 'cd /data/$DOMAIN; docker-compose up -d; docker-compose restart;'"

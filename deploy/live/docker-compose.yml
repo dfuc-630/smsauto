@@ -1,0 +1,23 @@
+version: '3'
+
+services:
+  app:
+    build: .
+    command: sh -c "cd /code && sh worker.sh && gunicorn -c ./gunicorn.conf ${MAIN_APP}.wsgi -w 4 -b 0.0.0.0:8000 --timeout 30"
+    volumes:
+      - ./webapp:/code
+      - ./.env:/code/.env
+    env_file:
+      - ./docker.env
+    tty: true
+    ports:
+      - ${WEBAPI_HOST_PORT}:8000
+    restart: always
+    # dns:
+    #   - 8.8.8.8
+  redis:
+    image: redis:6.2-alpine
+    restart: always
+    command: redis-server --save '' --loglevel warning --requirepass ${REDIS_PASS}
+    volumes:
+      - ./cache:/data

@@ -1,0 +1,20 @@
+Django==4.2.7
+djangorestframework==3.14.0
+django-mysql==3.8.1
+gunicorn==19.10.0
+python-dotenv==1.0.0
+crispy-bootstrap4==2023.1
+six==1.16.0
+django-ckeditor==6.7.0
+mysqlclient>=2.2.1
+requests==2.31.0
+djangorestframework-simplejwt==5.3.1
+djangorestframework-api-key==3.0.0
+PyJWT==2.8.0
+django-cors-headers>=4.3.1
+django-cron>=0.5.1
+# pandas
+openpyxl
+phonenumbers==8.13.0
+redis==5.0.1
+django-redis==5.4.0

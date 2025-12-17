@@ -1,0 +1,1 @@
+application_group_name = 'avt_application'

@@ -1,0 +1,4 @@
+CREATE DATABASE avtexample CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
+CREATE USER 'avt-user'@'%' IDENTIFIED BY 'todo';
+GRANT ALL PRIVILEGES ON avtexample.* TO 'avt-user'@'%';
+FLUSH PRIVILEGES;
