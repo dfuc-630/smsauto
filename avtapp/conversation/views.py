@@ -1,27 +1,20 @@
 # views.py - Thêm vào file views.py hiện tại
 from django.db.models import OuterRef, Subquery, F
 from rest_framework import status
-
 from django.db.models import Q, Max, Case, When, Value, CharField
 from django.db.models.functions import Coalesce
 from django.http import JsonResponse
 from django.views.decorators.csrf import csrf_exempt
-from rest_framework.decorators import api_view, authentication_classes, permission_classes
+from rest_framework.decorators import api_view
 from contact.models import Contact, normalize_phone, denormalize_phone
 from inbox.models import Inbox
 from avtapp.schema import schema
 from sms.models import Sms
-from avtutils.decorators import avt_permission_required
-from avtutils.permissions import IsAuthenticated
-from avtutils.authentication import SessionAuthentication, TokenAuthentication
 import math
 from contact.models import Contact
 from conversation.models import Conversation, ConversationMessage
-
 import logging
-
 logger = logging.getLogger(__name__)
-
 # Schema cho API conversations
 get_conversations_schemas = {
     'properties': {
@@ -36,13 +29,10 @@ get_conversations_schemas = {
     'int_args': ['current', 'page_size'],
     'float_args': [],
 }
-
-
 @csrf_exempt
 @schema(schema=get_conversations_schemas)
 @api_view(['GET'])
-@authentication_classes((SessionAuthentication, TokenAuthentication))
-@permission_classes([IsAuthenticated])
+##@authentication_classes((SessionAuthentication, TokenAuthentication))
 def get_conversations_list(request, params):
     try:
         current_page = int(params.get('current', 1))
@@ -50,27 +40,21 @@ def get_conversations_list(request, params):
         search = params.get('search', '')
         phone_sender = params.get('phone_sender')
         is_read = params.get('is_read')
-
         qs = Conversation.objects.all()
-
         if phone_sender:
             qs = qs.filter(phone_sender=phone_sender)
-
         if is_read:
             qs = qs.filter(is_read=is_read)
-
         if search:
             qs = qs.filter(
                 Q(sms_sender__icontains=search) |
                 Q(phone_sender__icontains=search) |
                 Q(last_message_content__icontains=search)
             )
-
         total = qs.count()
         start = (current_page - 1) * page_size
         end = start + page_size
         conversations = qs.order_by('last_message_type', '-last_message_timestamp')[start:end]
-
         results = []
         for conv in conversations:
             sms = Sms.objects.filter(
@@ -104,12 +88,9 @@ def get_conversations_list(request, params):
             "results": results,
         }
         return JsonResponse(response_data, status=200)
-
     except Exception as e:
         logger.exception(e)
         return JsonResponse({"error": str(e)}, status=500)
-
-
 # Schema cho API conversation detail
 get_conversation_detail_schemas = {
     'properties': {
@@ -123,42 +104,33 @@ get_conversation_detail_schemas = {
     'int_args': ['current', 'page_size'],
     'float_args': [],
 }
-
-
 @csrf_exempt
 @schema(schema=get_conversation_detail_schemas)
 @api_view(['GET'])
-@authentication_classes((SessionAuthentication, TokenAuthentication))
-@permission_classes([IsAuthenticated])
+##@authentication_classes((SessionAuthentication, TokenAuthentication))
 def get_conversation_detail(request, params):
     try:
         current_page = int(params.get('current', 1))
         page_size = int(params.get('page_size', 20))
         phone_sender = params.get('phone_sender')
         sms_sender = params.get('sms_sender')
-
         conv = Conversation.objects.filter(
             phone_sender=phone_sender,
             sms_sender=sms_sender
         ).first()
-
         if not conv:
             return JsonResponse({"error": "Conversation not found"}, status=404)
-
         # --- Đánh dấu tin nhắn là đã đọc ---
         conv.messages.filter(is_read=False).update(is_read=True)
         if not conv.is_read:
             conv.is_read = True
             conv.unread_count = 0
             conv.save(update_fields=["is_read", "updated_at", "unread_count"])
-
         # Lấy messages
         messages_qs = conv.messages.all().order_by('-timestamp')
         total = messages_qs.count()
-
         start = (current_page - 1) * page_size
         end = start + page_size
-
         paginated = []
         for msg in messages_qs[start:end]:
             sms = Sms.objects.filter(
@@ -174,7 +146,6 @@ def get_conversation_detail(request, params):
                     print("Cập nhật status của ConversationMessage")
                     msg.status = sms.status
                     msg.save(update_fields=["status"])
-
             paginated.append({
                 "id": msg.id,
                 "content": msg.content,
@@ -183,7 +154,6 @@ def get_conversation_detail(request, params):
                 "status": sms.status if sms else msg.status,
                 "is_read": conv.is_read,
             })
-
         response_data = {
             "message": "Fetch conversation detail successfully",
             "meta": {
@@ -199,20 +169,15 @@ def get_conversation_detail(request, params):
             "results": paginated,
         }
         return JsonResponse(response_data, status=200)
-
     except Exception as e:
         logger.exception(e)
         return JsonResponse({"error": str(e)}, status=500)
-
-
 # urls.py - Thêm vào urlpatterns
 """
 urlpatterns = [
     # ... existing URLs ...
-    
     # API cho danh sách hội thoại
     path('api/v1/conversations/list/', get_conversations_list, name='conversations-list'),
-    
     # API cho chi tiết hội thoại
     path('api/v1/conversations/detail/', get_conversation_detail, name='conversation-detail'),
 ]

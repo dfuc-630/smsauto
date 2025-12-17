@@ -2,17 +2,14 @@ from django.http import JsonResponse
 from django.views.decorators.csrf import csrf_exempt
 from django.core.paginator import Paginator
 from django.contrib.auth.models import User
-from rest_framework.decorators import api_view, authentication_classes
-from rest_framework.authentication import SessionAuthentication, TokenAuthentication
+from rest_framework.decorators import api_view
 from rest_framework import status
 from .models import Role, Permission
 from .serializers import CreateRoleSerializer, UpdateRoleSerializer, RoleSerializer, RoleDetailSerializer
 
 from django.views.decorators.csrf import csrf_exempt
-from rest_framework.decorators import api_view, authentication_classes
-from rest_framework.authentication import SessionAuthentication, TokenAuthentication
+from rest_framework.decorators import api_view
 from avtapp.schema import schema
-from avtutils.decorators import avt_permission_required
 
 # Schema definitions
 create_role_schemas = {
@@ -28,9 +25,8 @@ create_role_schemas = {
 }
 @csrf_exempt
 @api_view(['POST'])
-@authentication_classes((SessionAuthentication, TokenAuthentication))
+#@authentication_classes((SessionAuthentication, TokenAuthentication))
 @schema(schema=create_role_schemas)
-# @avt_permission_required(perm=['roles.create_role'])
 def create_role(request, params):
     """Create a new role"""
     name = params.get('name')
@@ -67,9 +63,8 @@ get_role_list_schemas = {
 }
 @csrf_exempt
 @api_view(['GET'])
-@authentication_classes((SessionAuthentication, TokenAuthentication))
+#@authentication_classes((SessionAuthentication, TokenAuthentication))
 @schema(schema=get_role_list_schemas)
-# @avt_permission_required(perm=['roles.get_role_list'])
 def get_role_list(request, params):
     """Fetch role with pagination"""
     current = params.get('current', 1)
@@ -114,9 +109,8 @@ get_role_detail_schemas = {
 }
 @csrf_exempt
 @api_view(['GET'])
-@authentication_classes((SessionAuthentication, TokenAuthentication))
+#@authentication_classes((SessionAuthentication, TokenAuthentication))
 @schema(schema=get_role_detail_schemas)
-# @avt_permission_required(perm=['roles.get_role_detail'])
 def get_role_detail(request, params, role_id):
     """Fetch role by id"""
     # role_id = params.get('id')
@@ -149,9 +143,8 @@ update_role_schemas = {
 }
 @csrf_exempt
 @api_view(['PATCH'])
-@authentication_classes((SessionAuthentication, TokenAuthentication))
+#@authentication_classes((SessionAuthentication, TokenAuthentication))
 @schema(schema=update_role_schemas)
-# @avt_permission_required(perm=['roles.update_role'])
 def update_role(request, params, role_id):
     """Update a role"""
     # role_id = request.resolver_match.kwargs.get('id')  # From URL parameter
@@ -189,9 +182,8 @@ delete_role_schemas = {
 
 @csrf_exempt
 @api_view(['DELETE'])
-@authentication_classes((SessionAuthentication, TokenAuthentication))
+#@authentication_classes((SessionAuthentication, TokenAuthentication))
 # @schema(schema=delete_role_schemas)
-# @avt_permission_required(perm=['roles.delete_role'])
 def delete_role(request, role_id):
     """Delete a role"""
     # role_id = request.resolver_match.kwargs.get('id')  # From URL parameter

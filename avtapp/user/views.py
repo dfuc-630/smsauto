@@ -1,10 +1,8 @@
 from django.shortcuts import render, redirect
 import os
-from rest_framework.decorators import api_view, authentication_classes, permission_classes
+from rest_framework.decorators import api_view
 from django.http import HttpResponse, HttpResponseRedirect, JsonResponse, HttpResponseNotFound, HttpResponseBadRequest
 import requests
-from avtutils.authentication import TokenAuthentication
-from avtutils.permissions import IsAuthenticated
 from . import models_utils
 from django.contrib.auth import login, authenticate
 from rest_framework.authtoken.models import Token
@@ -12,7 +10,6 @@ from django.views.decorators.csrf import csrf_exempt
 from django.contrib.auth import authenticate, logout
 from dotenv import load_dotenv
 load_dotenv()
-
 # Create your views here.
 @api_view(['GET'])
 def get_authorization_code(request):
@@ -24,7 +21,6 @@ def get_authorization_code(request):
     authorization_url = f"{app_url}/o/authorize/?response_type=code&code_challenge={code_challenge}&code_challenge_method=S256&client_id={client_id}&redirect_uri={callback_url}&scope={scope}"
     print(authorization_url)
     return redirect(authorization_url)
-
 @api_view(['GET'])
 def get_authorization_code2(request):
     client_id = os.environ.get('CLIENT_ID','')
@@ -35,14 +31,12 @@ def get_authorization_code2(request):
     authorization_url = f"{app_url}/o/authorize/?response_type=code&code_challenge={code_challenge}&code_challenge_method=S256&client_id={client_id}&redirect_uri={callback_url}&scope={scope}"
     print(authorization_url)
     return redirect(authorization_url)
-
 @api_view(['GET'])
 def oauth_callback(request):
     code = request.GET.get('code')
     print(code)
     if not code:
         return JsonResponse({"error": "No code provided"}, status=400)
-
     client_id = os.environ.get('CLIENT_ID','')
     client_secret = os.environ.get('CLIENT_SECRET','')
     CALLBACK_USER_MANAGE_URL = os.environ.get(f'CALLBACK_USER_MANAGE_URL','')
@@ -50,7 +44,6 @@ def oauth_callback(request):
     code_verifier = os.environ.get(f'CODE_VERIFIER','')
     app_url = os.environ.get(f'USER_MANAGE_URL','')
     token_url = f'{app_url}/o/token/'
-
     # Đổi authorization code lấy access token
     token_data = {
         'grant_type': 'authorization_code',
@@ -67,9 +60,6 @@ def oauth_callback(request):
     headers = {
         'Authorization': f'Bearer {access_token}'
     }
-
-  
-
     # Gửi yêu cầu GET tới API với tiêu đề chứa token
     response = requests.get(f'{app_url}/api/v1/user/oauth/get_profile', headers=headers)
     print(response)
@@ -91,15 +81,12 @@ def oauth_callback(request):
             return JsonResponse(status=403, data={'error':'You must using an existed user. Please logout then login again!'})
     else:
         return JsonResponse(status=403, data={'error':'Invalid authentication'})
-    
-    
 @api_view(['GET'])
 def oauth_callback2(request):
     code = request.GET.get('code')
     print(code)
     if not code:
         return JsonResponse({"error": "No code provided"}, status=400)
-
     client_id = os.environ.get('CLIENT_ID','')
     client_secret = os.environ.get('CLIENT_SECRET','')
     CALLBACK_USER_MANAGE_URL = os.environ.get(f'CALLBACK_USER_MANAGE_URL2','')
@@ -107,7 +94,6 @@ def oauth_callback2(request):
     code_verifier = os.environ.get(f'CODE_VERIFIER','')
     app_url = os.environ.get(f'USER_MANAGE_URL','')
     token_url = f'{app_url}/o/token/'
-
     # Đổi authorization code lấy access token
     token_data = {
         'grant_type': 'authorization_code',
@@ -124,7 +110,6 @@ def oauth_callback2(request):
     headers = {
         'Authorization': f'Bearer {access_token}'
     }
-
     # Gửi yêu cầu GET tới API với tiêu đề chứa token
     response = requests.get(f'{app_url}/api/v1/user/oauth/get_profile', headers=headers)
     print(response)
@@ -146,12 +131,10 @@ def oauth_callback2(request):
             return JsonResponse(status=403, data={'error':'You must using an existed user. Please logout then login again!'})
     else:
         return JsonResponse(status=403, data={'error':'Invalid authentication'})
-    
 # @csrf_exempt
 @api_view(['GET', 'POST'])
 # @authentication_classes((TokenAuthentication,))
-# @permission_classes([IsAuthenticated])
-# @schema(schema=get_accesstoken_schemas)
+# # @schema(schema=get_accesstoken_schemas)
 def authenticate_with_google(request, token):
     if request.method == 'GET':
         access_token = token
@@ -185,10 +168,9 @@ def authenticate_with_google(request, token):
             return JsonResponse({'error': 'Access token is missing'}, status=403)
     else:
         return JsonResponse({'error': 'Invalid request method'}, status=403)
-    
 @csrf_exempt
 @api_view(['GET', 'POST'])
-@authentication_classes((TokenAuthentication,))
+# @authentication_classes((TokenAuthentication,))
 # @permission_classes((IsAuthenticated,))
 # @schema(schema=user_logout_schemas)
 def user_logout(request):

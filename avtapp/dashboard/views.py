@@ -5,19 +5,15 @@ from django.db.models import Q, Max, Case, When, Value, CharField, Count
 from django.db.models.functions import Coalesce, TruncDate
 from django.http import JsonResponse
 from django.views.decorators.csrf import csrf_exempt
-from rest_framework.decorators import api_view, authentication_classes, permission_classes
+from rest_framework.decorators import api_view
 from contact.models import Contact, normalize_phone, denormalize_phone
 from inbox.models import Inbox
 from avtapp.schema import schema
 from sms.models import Sms
-from avtutils.decorators import avt_permission_required
-from avtutils.permissions import IsAuthenticated
-from avtutils.authentication import SessionAuthentication, TokenAuthentication
 from conversation.models import Conversation, ConversationMessage
 from django.utils.timezone import now, make_aware
 from datetime import timedelta, datetime, time
 # Create your views here.
-
 dashboard_schemas = {
     'properties': {
         'filter': 'filter',
@@ -33,7 +29,7 @@ dashboard_schemas = {
 @csrf_exempt
 @schema(schema=dashboard_schemas)
 @api_view(['GET'])
-@authentication_classes((SessionAuthentication, TokenAuthentication))
+##@authentication_classes((SessionAuthentication, TokenAuthentication))
 def dashboard_view(request, params):
     try:
         filter_type = params.get("filter", None)
@@ -66,14 +62,11 @@ def dashboard_view(request, params):
         )
         inbox_total = inbox_qs.count()
         total_contacts = contact_qs.distinct().count()
-
         total_sms = sms_agg.get('total') or 0
         success_count = sms_agg.get('success') or 0
         failed_count = sms_agg.get('failed') or 0
         pending_count = sms_agg.get('pending') or 0
-
         success_rate = success_count / total_sms * 100 if total_sms > 0 else 0
-
         data = {
             'total_sms': total_sms,
             'total_inbox': inbox_total,
@@ -100,7 +93,7 @@ dashboard_week_schemas = {
 @csrf_exempt
 @schema(schema=dashboard_week_schemas)
 @api_view(['GET'])
-@authentication_classes((SessionAuthentication, TokenAuthentication))
+##@authentication_classes((SessionAuthentication, TokenAuthentication))
 def dashboard_week_view(request, params):
     try:
         phone_sender = params.get("phone_sender", None)
@@ -135,7 +128,6 @@ def dashboard_week_view(request, params):
         return JsonResponse({'data': daily_data}, status=status.HTTP_200_OK)
     except Exception as e:
         return JsonResponse({'error': str(e)}, status=status.HTTP_400_BAD_REQUEST)
-    
 dashboard_phonenumber_schemas = {
     'properties': {
         'filter': 'filter',
@@ -149,7 +141,7 @@ dashboard_phonenumber_schemas = {
 @csrf_exempt
 @schema(schema=dashboard_phonenumber_schemas)
 @api_view(['GET'])
-@authentication_classes((SessionAuthentication, TokenAuthentication))
+##@authentication_classes((SessionAuthentication, TokenAuthentication))
 def dashboard_phonenumber_view(request, params):
     try:
         current_page = int(request.GET.get('current', 1))

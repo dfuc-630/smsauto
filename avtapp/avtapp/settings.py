@@ -27,11 +27,17 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 SECRET_KEY = 'django-insecure-y^30%84k9veet3i&1fl=@sxspxyfk^fu#zt=@%b^9vxu&y_gsh'
 
 # SECURITY WARNING: don't run with debug turned on in production!
-# DEBUG = True
+DEBUG = True
 
 ALLOWED_HOSTS = ['*']
-CSRF_TRUSTED_ORIGINS = ['http://*.avtvn.com', 'https://*.avtvn.com', 'http://*127.0.0.1', 'http://127.0.0.1:*',
-                        'http://*', 'https://*', 'https://*.yavid.net']
+CSRF_TRUSTED_ORIGINS = [
+    "http://localhost",
+    "http://127.0.0.1",
+]
+CSRF_COOKIE_SECURE = False
+CSRF_COOKIE_HTTPONLY = False
+CSRF_COOKIE_SAMESITE = None
+CORS_ALLOW_ALL_ORIGINS = True
 
 # Application definition
 
@@ -65,27 +71,17 @@ INSTALLED_APPS = [
 ]
 
 MIDDLEWARE = [
-    'django.middleware.security.SecurityMiddleware',
     'corsheaders.middleware.CorsMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
-    'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
-    'django.middleware.clickjacking.XFrameOptionsMiddleware',
-
 ]
 CORS_ALLOW_CREDENTIALS = True
-
-CORS_ALLOWED_ORIGINS = [
-    "http://localhost:3000",
-    "http://127.0.0.1:3000",
-    "http://localhost:5173",
-    "http://127.0.0.1:5173",
-]
-
+# CORS_ALLOWED_ORIGINS = ["*"]
 CORS_ALLOW_ALL_ORIGINS = True
-CORS_ALLOW_CREDENTIALS = True
+# CORS_EXPOSE_HEADERS = ['*']
+# CORS_ALLOW_METHODS = ['*']
 
 ROOT_URLCONF = 'avtapp.urls'
 
@@ -107,40 +103,18 @@ TEMPLATES = [
 
 WSGI_APPLICATION = 'avtapp.wsgi.application'
 
-# Database
-# https://docs.djangoproject.com/en/4.2/ref/settings/#databases
-MYSQL_DATABASE = os.getenv("MYSQL_DATABASE", None)
-if MYSQL_DATABASE:
-    DATABASES = {
-        "default": {
-            "ENGINE": "django.db.backends.mysql",
-            "NAME": os.getenv("MYSQL_DATABASE", None),
-            "USER": os.getenv("MYSQL_USER", 'root'),
-            "PASSWORD": os.getenv("MYSQL_PASSWORD", 'root_password'),
-            "HOST": os.getenv("MYSQL_HOST", 'db'),
-            "PORT": int(os.getenv("MYSQL_PORT", 3306)),
-            "OPTIONS": {
-                # "init_command": "SET default_storage_engine=INNODB; SET sql_mode='STRICT_TRANS_TABLES',storage_engine=INNODB,character_set_connection=utf8,collation_connection=utf8_unicode_ci;",
-                "connect_timeout": 3600
-            }
-        }
+# Database - SQLite cho local dev
+DATABASES = {
+    'default': {
+        'ENGINE': 'django.db.backends.sqlite3',
+        'NAME': BASE_DIR / 'db.sqlite3',
     }
-else:
-    DATABASES = {
-        'default': {
-            'ENGINE': 'django.db.backends.sqlite3',
-            'NAME': BASE_DIR / 'db.sqlite3',
-        }
-    }
-CACHE_MIDDLEWARE_KEY_PREFIX = MYSQL_DATABASE
+}
+# Cache - dùng memory cho local dev
 CACHES = {
-    "default": {
-        "BACKEND": "django_redis.cache.RedisCache",  # ✅ correct
-        # "BACKEND": "django.core.cache.backends.redis.RedisCache",
-        "LOCATION": f"redis://:{os.getenv('REDIS_PASS', 'redis')}@{os.getenv('REDIS_HOST', 'redis:6379')}",
-        "OPTIONS": {
-            "CLIENT_CLASS": "django_redis.client.DefaultClient",
-        }
+    'default': {
+        'BACKEND': 'django.core.cache.backends.locmem.LocMemCache',
+        'LOCATION': 'unique-snowflake',
     }
 }
 
@@ -176,8 +150,7 @@ USE_TZ = True
 
 # Static files (CSS, JavaScript, Images)
 # https://docs.djangoproject.com/en/4.2/howto/static-files/
-# DEBUG = True
-DEBUG = False
+DEBUG = True
 
 STATIC_URL = '/static/'
 import os
@@ -195,10 +168,11 @@ MEDIA_URL = '/media/'
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 # DEFAULT_AUTO_FIELD = 'avtutils.models.UUIDAutoField'
-LOGIN_URL = '/oauth/login/'
+LOGIN_URL = '/admin/'  # Local dev: go to admin instead of OAuth
 
-USE_X_FORWARDED_HOST = True
-SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+# Tắt HTTPS redirect cho local
+USE_X_FORWARDED_HOST = False
+SECURE_PROXY_SSL_HEADER = None
 
 JWT_SECRET_KEY = os.getenv('JWT_SECRET_KEY', '9xWqdt5cH6fWBat9J7BvuAfN7a3GXkp7')
 JWT_SECRET_KEY_APPLICATION = os.getenv('JWT_SECRET_KEY', '9xWqdt5cH6fWBat9J7BvuAfN7a3GXkp7')
@@ -228,4 +202,9 @@ SIMPLE_JWT = {
     'SLIDING_TOKEN_REFRESH_EXP_CLAIM': 'refresh_exp',
     'SLIDING_TOKEN_LIFETIME': timedelta(days=30),
     'SLIDING_TOKEN_REFRESH_LIFETIME': timedelta(days=30),
+}
+# REST Framework - Local Dev Config
+REST_FRAMEWORK = {
+    'DEFAULT_AUTHENTICATION_CLASSES': [],
+    'DEFAULT_PERMISSION_CLASSES': [],
 }

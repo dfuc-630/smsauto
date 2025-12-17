@@ -8,15 +8,12 @@ from django.shortcuts import redirect, render
 from django.contrib.auth import login
 from django.contrib.auth.models import User as Auth_User
 
-from rest_framework.decorators import api_view, authentication_classes, permission_classes
+from rest_framework.decorators import api_view
 import requests
 import logging
 from . import utils, models, models_utils
 from .schema import schema, empty_schemas
-from .authentication import SessionAuthentication, TokenAuthentication
-from .permissions import IsAuthenticated
 from .hash import h4
-from .decorators import avt_permission_required
 from rest_framework import status
 from avtutils.jwt.model_utils import get_user_token_by_email
 
@@ -31,10 +28,9 @@ upload_file_schemas = {
 
 @csrf_exempt
 @api_view(['POST'])
-@authentication_classes((SessionAuthentication, TokenAuthentication,))
-@permission_classes((IsAuthenticated,))
-# @avt_permission_required(perm=['avtutils.upload_file.create'])
-@schema(schema=upload_file_schemas)
+# ##@authentication_classes((SessionAuthentication, TokenAuthentication))
+# @permission_classes((IsAuthenticated,))
+# @schema(schema=upload_file_schemas)
 def upload_file(request, params, module):
     """
     Get office IPs
@@ -75,8 +71,8 @@ def upload_file(request, params, module):
 
 @csrf_exempt
 @api_view(['GET'])
-@authentication_classes((SessionAuthentication, TokenAuthentication,))
-@permission_classes((IsAuthenticated,))
+##@authentication_classes((SessionAuthentication, TokenAuthentication))
+# @permission_classes((IsAuthenticated,))
 @schema(schema=empty_schemas)
 def refresh_token(request, params):
     # token = Token.objects.filter(user=request.user).first()
@@ -204,8 +200,7 @@ get_upload_file_schemas = {
 
 @csrf_exempt
 @api_view(['GET'])
-@authentication_classes((SessionAuthentication, TokenAuthentication,))
-@avt_permission_required(perm=['avtutils.view_upload_file'])
+##@authentication_classes((SessionAuthentication, TokenAuthentication))
 @schema(schema=get_upload_file_schemas)
 def get_upload_files(request, params):
     '''

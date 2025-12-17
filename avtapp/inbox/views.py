@@ -10,14 +10,11 @@ from senders.models import Sender
 from .serializers import CreateInboxSerializer, UpdateInboxSerializer, InboxSerializer, FetchFromPythonSerializer
 from datetime import datetime
 from django.views.decorators.csrf import csrf_exempt
-from rest_framework.decorators import api_view, authentication_classes, permission_classes
+from rest_framework.decorators import api_view
 from avtapp.schema import schema
-from avtutils.decorators import avt_permission_required
 from dotenv import load_dotenv
 load_dotenv()
 from django.utils import timezone
-from avtutils.permissions import IsAuthenticated
-from avtutils.authentication import SessionAuthentication, TokenAuthentication
 create_inbox_schemas = {
     'properties': {
         'phone': 'phone',
@@ -33,9 +30,7 @@ create_inbox_schemas = {
 @csrf_exempt
 @schema(schema=create_inbox_schemas)
 @api_view(['POST'])
-@authentication_classes((SessionAuthentication, TokenAuthentication))
-@permission_classes([IsAuthenticated])
-# @avt_permission_required(perm=['inbox.create_inbox'])
+##@authentication_classes((SessionAuthentication, TokenAuthentication))
 def create_inbox(request, params):
     """Create a new inbox"""
     serializer = CreateInboxSerializer(data=params)
@@ -52,7 +47,6 @@ def create_inbox(request, params):
         except Exception as e:
             return JsonResponse({'error': str(e)}, status=status.HTTP_400_BAD_REQUEST)
     return JsonResponse({'error': serializer.errors}, status=status.HTTP_400_BAD_REQUEST)
-
 fetch_from_python_schemas = {
     'properties': {
         'received_phone': 'received_phone',
@@ -65,16 +59,12 @@ fetch_from_python_schemas = {
 @csrf_exempt
 @schema(schema=fetch_from_python_schemas)
 @api_view(['POST'])
-@authentication_classes((SessionAuthentication, TokenAuthentication))
-@permission_classes([IsAuthenticated])
-# @avt_permission_required(perm=['inbox.fetch_from_python'])
+##@authentication_classes((SessionAuthentication, TokenAuthentication))
 def fetch_from_python(request, params):
     """Fetch messages from Python API and save to database"""
     received_phone = params.get('received_phone')
-    
     if not received_phone:
         return JsonResponse({'error': 'received_phone is required'}, status=status.HTTP_400_BAD_REQUEST)
-    
     try:
         # Find sender by phone number
         sender = Sender.objects.filter(phone_number=received_phone).first()
@@ -89,7 +79,6 @@ def fetch_from_python(request, params):
         return JsonResponse({'error': f'API call failed: {str(e)}'}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
     except Exception as e:
         return JsonResponse({'error': str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
-
 count_sms_schemas = {
     'properties': {
         'received_phone': 'received_phone',
@@ -99,29 +88,24 @@ count_sms_schemas = {
     'int_args': [],
     'float_args': [],
 }
-
 @csrf_exempt
 @schema(schema=count_sms_schemas)
 @api_view(['POST'])
-@authentication_classes((SessionAuthentication, TokenAuthentication))
-@permission_classes([IsAuthenticated])
+##@authentication_classes((SessionAuthentication, TokenAuthentication))
 def count_sms_from_python(request, params):
     """Gọi API Python để lấy số lượng SMS trong modem"""
     received_phone = params.get('received_phone')
     if not received_phone:
         return JsonResponse({'error': 'received_phone is required'}, status=status.HTTP_400_BAD_REQUEST)
-
     try:
         sender = Sender.objects.filter(phone_number=received_phone).first()
         print("sender:", sender)
     except Sender.DoesNotExist:
         return JsonResponse({'error': 'Không tìm thấy receivedPhone phù hợp'}, status=status.HTTP_400_BAD_REQUEST)
-
     try:
         sms_api_url = sender.SMS_API_URL
         if "0.0.0.0" in sms_api_url:
             sms_api_url = sms_api_url.replace("0.0.0.0", "127.0.0.1")
-
         response = requests.post(
             f"{sms_api_url}/sms-count/",
             data={'ip_address': sender.ip_address}
@@ -132,9 +116,6 @@ def count_sms_from_python(request, params):
         return JsonResponse({'error': f'API call failed: {str(e)}'}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
     except Exception as e:
         return JsonResponse({'error': str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
-
-
-
 delete_last_sms_schemas = {
     'properties': {
         'received_phone': 'received_phone',
@@ -145,30 +126,24 @@ delete_last_sms_schemas = {
     'int_args': ['count'],
     'float_args': [],
 }
-
 @csrf_exempt
 @schema(schema=delete_last_sms_schemas)
 @api_view(['POST'])
-@authentication_classes((SessionAuthentication, TokenAuthentication))
-@permission_classes([IsAuthenticated])
+##@authentication_classes((SessionAuthentication, TokenAuthentication))
 def delete_last_sms_from_python(request, params):
     """Gọi API Python để xóa tin nhắn cuối cùng trong modem"""
     received_phone = params.get('received_phone')
     count = params.get('count', 1)
-
     if not received_phone:
         return JsonResponse({'error': 'received_phone is required'}, status=status.HTTP_400_BAD_REQUEST)
-
     try:
         sender = Sender.objects.filter(phone_number=received_phone).first()
     except Sender.DoesNotExist:
         return JsonResponse({'error': 'Không tìm thấy receivedPhone phù hợp'}, status=status.HTTP_400_BAD_REQUEST)
-
     try:
         sms_api_url = sender.SMS_API_URL
         if "0.0.0.0" in sms_api_url:
             sms_api_url = sms_api_url.replace("0.0.0.0", "127.0.0.1")
-
         response = requests.post(
             f"{sms_api_url}/delete-last-sms/",
             data={'ip_address': sender.ip_address, 'count': count}
@@ -179,9 +154,6 @@ def delete_last_sms_from_python(request, params):
         return JsonResponse({'error': f'API call failed: {str(e)}'}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
     except Exception as e:
         return JsonResponse({'error': str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
-
-
-
 get_inbox_list_schemas = {
     'properties': {
         'current': 'current',
@@ -196,17 +168,13 @@ get_inbox_list_schemas = {
 @csrf_exempt
 @schema(schema=get_inbox_list_schemas)
 @api_view(['GET'])
-@authentication_classes((SessionAuthentication, TokenAuthentication))
-@permission_classes([IsAuthenticated])
-# @avt_permission_required(perm=['inbox.get_inbox_list'])
+##@authentication_classes((SessionAuthentication, TokenAuthentication))
 def get_inbox_list(request, params):
     """Fetch Inbox with pagination"""
     current = params.get('current', 1)
     page_size = params.get('page_size', 10)
     search = params.get('search', '')
-    
     queryset = Inbox.objects.all().order_by('-received_at', '-created_at')
-    
     # Apply search filter if provided
     if search:
         queryset = queryset.filter(
@@ -216,13 +184,10 @@ def get_inbox_list(request, params):
         ) | queryset.filter(
             received_phone__icontains=search
         )
-    
     # Pagination
     paginator = Paginator(queryset, page_size)
     page_obj = paginator.get_page(current)
-    
     serializer = InboxSerializer(page_obj.object_list, many=True)
-    
     return JsonResponse({
         'message': 'Fetch Inbox with pagination',
         'meta': {
@@ -233,7 +198,6 @@ def get_inbox_list(request, params):
         },
         'results': serializer.data
     })
-
 get_inbox_detail_schemas = {
     'properties': {
         'id': 'id',
@@ -246,16 +210,12 @@ get_inbox_detail_schemas = {
 @csrf_exempt
 @schema(schema=get_inbox_detail_schemas)
 @api_view(['GET'])
-@authentication_classes((SessionAuthentication, TokenAuthentication))
-@permission_classes([IsAuthenticated])
-# @avt_permission_required(perm=['inbox.get_inbox_detail'])
+##@authentication_classes((SessionAuthentication, TokenAuthentication))
 def get_inbox_detail(request, params, inbox_id):
     """Fetch a inbox by id"""
     # inbox_id = params.get('id')
-    
     # if not inbox_id:
     #     return JsonResponse({'error': 'ID is required'}, status=status.HTTP_400_BAD_REQUEST)
-    
     try:
         inbox = Inbox.objects.get(id=inbox_id)
         serializer = InboxSerializer(inbox)
@@ -267,7 +227,6 @@ def get_inbox_detail(request, params, inbox_id):
         return JsonResponse({'error': 'Inbox not found'}, status=status.HTTP_404_NOT_FOUND)
     except ValueError:
         return JsonResponse({'error': 'Invalid ID format'}, status=status.HTTP_400_BAD_REQUEST)
-
 update_inbox_schemas = {
     'properties': {
         'phone': 'phone',
@@ -283,20 +242,15 @@ update_inbox_schemas = {
 @csrf_exempt
 @schema(schema=update_inbox_schemas)
 @api_view(['PATCH'])
-@authentication_classes((SessionAuthentication, TokenAuthentication))
-@permission_classes([IsAuthenticated])
-# @avt_permission_required(perm=['inbox.update_inbox'])
+##@authentication_classes((SessionAuthentication, TokenAuthentication))
 def update_inbox(request, params, inbox_id):
     """Update inbox by id"""
     # inbox_id = request.resolver_match.kwargs.get('id')  # From URL parameter
-    
     # if not inbox_id:
     #     return JsonResponse({'error': 'ID is required'}, status=status.HTTP_400_BAD_REQUEST)
-    
     try:
         inbox = Inbox.objects.get(id=inbox_id)
         serializer = UpdateInboxSerializer(inbox, data=params, partial=True)
-        
         if serializer.is_valid():
             updated_inbox = serializer.save()
             return JsonResponse({
@@ -304,12 +258,10 @@ def update_inbox(request, params, inbox_id):
                 'data': InboxSerializer(updated_inbox).data
             })
         return JsonResponse({'error': serializer.errors}, status=status.HTTP_400_BAD_REQUEST)
-        
     except Inbox.DoesNotExist:
         return JsonResponse({'error': 'Inbox not found'}, status=status.HTTP_404_NOT_FOUND)
     except ValueError:
         return JsonResponse({'error': 'Invalid ID format'}, status=status.HTTP_400_BAD_REQUEST)
-
 delete_inbox_schemas = {
     'properties': {
         'id': 'id',
@@ -321,17 +273,13 @@ delete_inbox_schemas = {
 }
 @csrf_exempt
 @api_view(['DELETE'])
-@authentication_classes((SessionAuthentication, TokenAuthentication))
-@permission_classes([IsAuthenticated])
+##@authentication_classes((SessionAuthentication, TokenAuthentication))
 # @schema(schema=delete_inbox_schemas)
-# @avt_permission_required(perm=['inbox.delete_inbox'])
 def delete_inbox(request, inbox_id):
     """Delete a Inbox by id"""
     # inbox_id = request.resolver_match.kwargs.get('id')  # From URL parameter
-    
     # if not inbox_id:
     #     return JsonResponse({'error': 'ID is required'}, status=status.HTTP_400_BAD_REQUEST)
-    
     try:
         inbox = Inbox.objects.get(id=inbox_id)
         inbox.delete()
@@ -343,4 +291,3 @@ def delete_inbox(request, inbox_id):
         return JsonResponse({'error': 'Inbox not found'}, status=status.HTTP_404_NOT_FOUND)
     except ValueError:
         return JsonResponse({'error': 'Invalid ID format'}, status=status.HTTP_400_BAD_REQUEST)
-

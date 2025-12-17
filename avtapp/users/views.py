@@ -17,11 +17,10 @@ from .serializers import (
     RegisterUserSerializer
 )
 import uuid
-from rest_framework.decorators import api_view, authentication_classes
-from rest_framework.authentication import SessionAuthentication, TokenAuthentication
+from rest_framework.decorators import api_view
 @csrf_exempt
 @api_view(['POST'])
-@authentication_classes((SessionAuthentication, TokenAuthentication))
+#@authentication_classes((SessionAuthentication, TokenAuthentication))
 def create_user(request):
     """Create a new User"""
     if request.method == 'POST':
@@ -88,7 +87,7 @@ def create_user(request):
 
 @csrf_exempt
 @api_view(['POST'])
-@authentication_classes((SessionAuthentication, TokenAuthentication))
+#@authentication_classes((SessionAuthentication, TokenAuthentication))
 def register_user(request):
     """Register a new user with USER role"""
     if request.method == 'POST':
@@ -145,7 +144,7 @@ def register_user(request):
 
 @csrf_exempt
 @api_view(['GET'])
-@authentication_classes((SessionAuthentication, TokenAuthentication))
+#@authentication_classes((SessionAuthentication, TokenAuthentication))
 def get_all_users(request):
     """Fetch user with paginate"""
     if request.method == 'GET':
@@ -213,7 +212,7 @@ def get_all_users(request):
 
 @csrf_exempt
 @api_view(['GET'])
-@authentication_classes((SessionAuthentication, TokenAuthentication))
+#@authentication_classes((SessionAuthentication, TokenAuthentication))
 def get_user_by_id(request, user_id):
     """Fetch user by id"""
     if request.method == 'GET':
@@ -241,7 +240,7 @@ def get_user_by_id(request, user_id):
 
 @csrf_exempt
 @api_view(['PATCH'])
-@authentication_classes((SessionAuthentication, TokenAuthentication))
+#@authentication_classes((SessionAuthentication, TokenAuthentication))
 def update_user(request, user_id):
     """Update a User"""
     if request.method == 'PATCH':
@@ -301,7 +300,7 @@ def update_user(request, user_id):
 
 @csrf_exempt
 @api_view(['DELETE'])
-@authentication_classes((SessionAuthentication, TokenAuthentication))
+#@authentication_classes((SessionAuthentication, TokenAuthentication))
 def delete_user(request, user_id):
     """Delete user by id"""
     if request.method == 'DELETE':
