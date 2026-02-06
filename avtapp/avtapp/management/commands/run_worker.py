@@ -34,7 +34,7 @@ class Command(BaseCommand):
         start_repeat_worker('process_contact_file')
         start_repeat_worker('process_transform_customer')
 
-        start_repeat_worker('dcom_sender_run_campaign')
+        # start_repeat_worker('dcom_sender_run_campaign')
         start_repeat_worker('http_sender_run_campaign')
         while True:
             tasks = get_all_task_progress()

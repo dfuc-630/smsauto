@@ -182,8 +182,8 @@ def send_single_sms(request, params):
             pre_check_fail = 'no active sender'
         if pre_check_fail:
             return JsonResponse({'message': pre_check_fail, 'data': None}, status=status.HTTP_400_BAD_REQUEST)
-        next_sms = Sms.objects.create(sender_phone=sender_phone, phone_number=normalized_phone, message=message,
-                                      pic=request.user)
+        next_sms = Sms.objects.create(sender_phone=sender_phone, phone_number=normalized_phone, message=message
+                                      )
         result = dict(status=sender_run_sms(sender=sender, next_sms=next_sms))
         if result['status'] in [SmsStatus.sending, SmsStatus.sent]:
             return JsonResponse({'message': 'Send single SMS successfully', 'data': result}, status=status.HTTP_200_OK)

@@ -58,10 +58,15 @@ def http_sender_send_message(sender, to, message, request_id=None):
         headers={"X-API-Key": sender.x_api_key, "Content-Type": "application/json"},
         timeout=15
     )
-    result = response.json()
+    if response.text:
+        result = response.json()
+    else:
+        result = None
     if response.status_code != 200 or result.get("status") != "success":
+        print("HTTP SEND SMS FAILED:", response.status_code, result)
         return dict(status=SmsStatus.failed)
     else:
+        print("HTTP SEND SMS SUCCESS:", result)
         return dict(status=SmsStatus.sending)
 
 
@@ -75,7 +80,10 @@ def dcom_sender_send_message(sender, to, message, request_id=None):
     response = requests.post(
         f"{sms_api_url}/send-sms/",
         data={'phone_number': to, 'message': message, 'ip_address': sender.ip_address, 'password': sender.password, })
-    result = response.json()
+    if response.text:
+        result = response.json()
+    else:
+        result = None
     status_data = result.get("message", {})  # message chứa object kết quả
 
     if response.status_code != 200 or not status_data.get("success", False):
@@ -89,6 +97,7 @@ def sender_do_send_message(sender, to, message, request_id=None):
     if sender.sender_type == "dcom":
         result = dcom_sender_send_message(sender, to, message, request_id)
     elif sender.sender_type == "http":
+        print("sending http sms")
         result = http_sender_send_message(sender, to, message, request_id)
     return result
 
@@ -167,6 +176,7 @@ def sender_run_sms(sender, next_sms, allow_carriers=None, campaign=None):
     skip_pre_check = next_sms.pic  # skip pre check if it is message send by human
     if precondition_fail and not skip_pre_check:
         Sms.objects.filter(id=next_sms.id).update(status=SmsStatus.precondition_failed, updated_at=timezone.now())
+        print(f"WORKER-sender_run_campaign: SMS {next_sms} precondition failed")
         return False
 
     result = sender_send_message(sender, next_sms)
@@ -175,7 +185,8 @@ def sender_run_sms(sender, next_sms, allow_carriers=None, campaign=None):
 
     # sender.send_sms(to=phone, message=message_text, campagin=campaign)
     # wait tối thiu 1 phut
-    delay = max(campaign.delay_ms, 180000) / 1000 if campaign else 60
+    # delay = max(campaign.delay_ms, 180000) / 1000 if campaign else 60
+    delay = 2
     lock_time = get_lock_time(delay) if result else 0
     if lock_time > 0:
         sender.sender_worker.sms_until_spam -= 1

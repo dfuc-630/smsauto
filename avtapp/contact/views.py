@@ -24,6 +24,9 @@ import phonenumbers
 from phonenumbers import carrier
 from avtutils.utils import save_upstream_files
 from .models import Contact, ContactFile
+from apputils.telecom import detect_carrier, normalize_phone, denormalize_phone, TeleCarrier
+from .utils import parse_apartment_code
+
 logger = logging.getLogger(__name__)
 # Hàm check sau thay bằng hàm của Minh
 def detect_carrier(phone_number: str) -> str:
@@ -46,21 +49,99 @@ def detect_carrier(phone_number: str) -> str:
 def import_contact(request):
     try:
         file = request.FILES['file']
-        upload_file, _ = ContactFile.objects.get_or_create(
-            upload_file=save_upstream_files(file, 'contact', request.user),
-            owner=request.user,
+
+        contact_file, _ = ContactFile.objects.get_or_create(
+            upload_file=save_upstream_files(file, 'contact', None),
+            owner=None,
             defaults=dict(file_name=file.name)
         )
-        response_data = {
-            "message": f"Import successful {upload_file.file_name}, file_size: {upload_file.upload_file.file.size}",
-            "result": {'saved_contacts': -1, 'skipped_contacts': -1, 'failed_contacts': -1}
-        }
-        return JsonResponse(response_data, status=200)
+
+        file_path = contact_file.upload_file.file.path
+
+        saved = 0
+        skipped = 0
+        failed = 0
+
+        contacts_to_create = []
+
+        with open(file_path, newline='', encoding='utf-8-sig') as csvfile:
+            reader = csv.DictReader(csvfile)
+
+            required_fields = ['Mã Căn', 'Liên hệ CSH', 'SDT']
+            if not all(f in reader.fieldnames for f in required_fields):
+                contact_file.error = "File CSV không đúng định dạng"
+                contact_file.save(update_fields=['error'])
+                return JsonResponse(
+                    {"success": False, "error": "File CSV không đúng định dạng"},
+                    status=400
+                )
+
+            for row in reader:
+                try:
+                    apartment_code = row['Mã Căn'].strip()
+                    name = row['Liên hệ CSH'].strip()
+                    phone = row['SDT'].strip()
+
+                    if not apartment_code or not name or not phone:
+                        failed += 1
+                        continue
+
+                    # Check trùng
+                    exists = Contact.objects.filter(
+                        owner=None,
+                        phone=phone,
+                        apartment_code=apartment_code
+                    ).exists()
+
+                    if exists:
+                        skipped += 1
+                        continue
+                    building, floor, house_address = parse_apartment_code(apartment_code)
+                    contacts_to_create.append(
+                        Contact(
+                            owner=None,
+                            name=name,
+                            phone=phone,
+                            carrier=detect_carrier(normalize_phone(phone)),
+                            apartment_code=apartment_code,
+                            building=building,
+                            floor=floor,
+                            house_address=house_address
+                        )
+                    )
+                    saved += 1
+
+                except Exception:
+                    failed += 1
+
+        # Bulk create để nhanh
+        with transaction.atomic():
+            Contact.objects.bulk_create(contacts_to_create, ignore_conflicts=True)
+
+        contact_file.processed = True
+        contact_file.save(update_fields=['processed'])
+
+        return JsonResponse({
+            "message": f"Import successful {contact_file.file_name}",
+            "result": {
+                "saved_contacts": saved,
+                "skipped_contacts": skipped,
+                "failed_contacts": failed
+            }
+        }, status=200)
+
     except KeyError:
-        return JsonResponse({"success": False, "error": "Không tìm thấy file trong request"}, status=400)
+        return JsonResponse(
+            {"success": False, "error": "Không tìm thấy file trong request"},
+            status=400
+        )
     except Exception as e:
         logger.exception(e)
-        return JsonResponse({"success": False, "error": f"Lỗi khi xử lý: {str(e)}"}, status=500)
+        return JsonResponse(
+            {"success": False, "error": f"Lỗi khi xử lý: {str(e)}"},
+            status=500
+        )
+
 create_customer_schemas = {
     'properties': {
         'name': 'name',

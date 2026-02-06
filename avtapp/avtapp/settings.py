@@ -68,6 +68,7 @@ INSTALLED_APPS = [
     'user',
     'smsactivitylog',
     'prospectlist',
+    'django_extensions',
 ]
 
 MIDDLEWARE = [
